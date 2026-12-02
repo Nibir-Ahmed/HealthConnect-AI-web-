@@ -45,7 +45,7 @@ export function avatarFor(name) {
 }
 
 const REMOTE_PLACEHOLDER =
-  /^https?:\/\/(ui-avatars\.com|images\.unsplash\.com|i\.pravatar\.cc|randomuser\.me|picsum\.photos|via\.placeholder\.com)/i;
+  /^https?:\/\/(ui-avatars\.com|images\.unsplash\.com|i\.pravatar\.cc|randomuser\.me|picsum\.photos|via\.placeholder\.com|localhost|127\.0\.0\.1)/i;
 
 export function isRemotePlaceholder(url) {
   return typeof url === 'string' && REMOTE_PLACEHOLDER.test(url);
