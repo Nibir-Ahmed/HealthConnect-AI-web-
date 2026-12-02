@@ -23,7 +23,7 @@ This document outlines the architectural division of labor, domain ownership, an
   - Task assignment, sprint planning, and Agile milestone tracking.
   - Overall project architectural coordination and pull request code reviews.
   - Repository management, branching strategies, and merge conflict resolution.
-  - System documentation maintenance (`context.md`, `architecture.md`, `design.md`, `role.md`).
+  - System documentation maintenance (`docs/specs/context.md`, `docs/specs/architecture.md`, `docs/specs/design.md`, `docs/VIVA_AND_CODE_OWNERSHIP.md`, `role.md`).
 * **Frontend Scope**:
   - Interactive clinical symptom input interface.
   - Multilingual natural language support across **Bangla**, **Banglish**, and **English**.
@@ -32,15 +32,15 @@ This document outlines the architectural division of labor, domain ownership, an
 * **Backend & AI Scope**:
   - RESTful APIs for symptom submission and clinical diagnosis retrieval.
   - NLP model inference pipeline integrating Groq Cloud LLM (`openai/gpt-oss-120b`) and multi-dataset Clinical Knowledge Base.
-  - Multi-dataset synthesis merging **Symptom2Disease**, **SymCat / Columbia clinical weights**, and localized **Bangla/Banglish Lexicon** (`src/data/symptom_knowledge_base.json`).
+  - Multi-dataset synthesis merging **Symptom2Disease**, **SymCat / Columbia clinical weights**, and localized **Bangla/Banglish Lexicon** (`src/modules/triage/symptom_knowledge_base.json`).
   - Diagnostic history and clinical intake session persistence in Firebase / Health Vault (`health_records`).
 * **Jira / Trello Sprint Task Tracking (Current Status)**:
-  - `[DONE] HC-AI-101`: Multi-dataset curation & merging (`symptom_knowledge_base.json` with 12+ clinical conditions, multilingual aliases, precautions & emergency flags).
-  - `[DONE] HC-AI-102`: Groq Cloud LLM inference service integration (`aiTriageService.js` with `openai/gpt-oss-120b` and deterministic fallback).
+  - `[DONE] HC-AI-101`: Multi-dataset curation & merging (`src/modules/triage/symptom_knowledge_base.json` with clinical conditions, multilingual aliases, precautions & emergency flags).
+  - `[DONE] HC-AI-102`: Groq Cloud LLM inference service integration (`src/modules/triage/aiTriageService.js` with deterministic local fallback).
   - `[DONE] HC-AI-103`: Dual-layer safety circuit breaker (instant 999 emergency pattern trigger).
-  - `[DONE] HC-AI-104`: Clinical UI revamp with severity badge, differential diagnosis progress bars, and precautions checklist ([DiagnosisPage.jsx](file:///Users/mdnibirahmed/Documents/HealthConnect-Web/src/Pages/Patient/DiagnosisPage.jsx)).
-  - `[DONE] HC-AI-105`: Cross-module integration with Doctor Directory ([Nahid Hasan Nibir](file:///Users/mdnibirahmed/Documents/HealthConnect-Web/role.md#L68)) via auto-filtered specialty query parameters.
-  - `[DONE] HC-AI-106`: Cross-module integration with Health Vault ([Rimon Kumar Das](file:///Users/mdnibirahmed/Documents/HealthConnect-Web/role.md#L85)) via 1-click triage export to `health_records`.
+  - `[DONE] HC-AI-104`: Clinical UI revamp with severity badge, differential diagnosis progress bars, and precautions checklist (`src/modules/triage/DiagnosisPage.jsx`).
+  - `[DONE] HC-AI-105`: Cross-module integration with Doctor Directory via auto-filtered specialty query parameters.
+  - `[DONE] HC-AI-106`: Cross-module integration with Health Vault via 1-click triage export to `health_records`.
 
 ---
 
@@ -111,3 +111,15 @@ This document outlines the architectural division of labor, domain ownership, an
 |                                                                                                 |
 +-------------------------------------------------------------------------------------------------+
 ```
+
+---
+
+## 📁 Refactored Codebase Module Mapping
+
+The `src/` directory is divided into 4 domain modules matching this matrix (see `docs/VIVA_AND_CODE_OWNERSHIP.md` for detailed file explanations and Viva Q&A):
+
+- **`src/modules/triage/`** *(Nibir Ahmed)*: `DiagnosisPage.jsx`, `PatientDashboard.jsx`, `aiTriageService.js`, `symptom_knowledge_base.json`
+- **`src/modules/admin/`** *(MD Tanvir Hossain Rumon)*: `AdminDashboard.jsx`, `DoctorVerificationPage.jsx`, `UserDirectoryPage.jsx`, `BlogManagerPage.jsx`, `AdminReportsPage.jsx`, `AdminSettingsPage.jsx`
+- **`src/modules/telemedicine/`** *(Nahid Hasan Nibir)*: `DoctorListPage.jsx`, `DoctorProfilePage.jsx`, `AppointmentsPage.jsx`, `ChatPage.jsx`, `DoctorDashboard.jsx`, `DoctorAppointmentsPage.jsx`, `DoctorChatPage.jsx`, `PrescriptionPage.jsx`, `DoctorSettingsPage.jsx`
+- **`src/modules/vault-auth/`** *(Rimon Kumar Das)*: `Login.jsx`, `Register.jsx`, `AuthContext.jsx`, `ProtectedRoute.jsx`, `HealthVaultPage.jsx`, `ProfilePage.jsx`
+- **`src/shared/`**: Common UI shell (`Landingpage.jsx`, `Navbar.jsx`, `Footer.jsx`, `FeedbackPage.jsx`, `DashboardLayout.jsx`, `Sidebar.jsx`, `TopBar.jsx`) and Firebase/DB services (`firebase.js`, `db.js`, `api.js`, `avatar.js`)
