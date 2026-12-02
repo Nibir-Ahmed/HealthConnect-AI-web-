@@ -95,10 +95,10 @@ This document maps every file in the refactored `src/` architecture to its team 
 ### Files You Will Explain
 
 - **`src/modules/telemedicine/DoctorListPage.jsx`** *(Verified Doctor Directory)*
-  - Subscribes to `doctors`, deduplicates and filters for `doc.isVerified === true`, supports text search and specialty chips, and reads `?specialty=` from the Symptom Checker redirect.
+  - Subscribes to `doctors`, deduplicates and filters for `doc.isVerified === true`, supports text search and specialty chips, shows a plain `Active` badge when `isDoctorActive(doc)` is true, and reads `?specialty=` from the Symptom Checker redirect.
 
 - **`src/modules/telemedicine/DoctorProfilePage.jsx`** *(Slot Selection & Appointment Booking)*
-  - Displays a doctor's profile, BMDC number, experience, fee, date picker, and available time slots.
+  - Displays a doctor's profile, BMDC number, experience, fee, live `Active` status (`isDoctorActive(doctor)`), date picker, and available time slots.
   - `handleBooking()` checks `db.list('appointments', ...)` to reject duplicate bookings for the same doctor, date, and slot before creating an `upcoming` appointment.
 
 - **`src/modules/telemedicine/AppointmentsPage.jsx`** & **`src/modules/telemedicine/DoctorAppointmentsPage.jsx`** *(Appointment Management)*
@@ -106,15 +106,15 @@ This document maps every file in the refactored `src/` architecture to its team 
   - Doctor view: Patient queue with **Join Chat**, **Write Rx**, mark completed, and cancel actions.
 
 - **`src/modules/telemedicine/ChatPage.jsx`** & **`src/modules/telemedicine/DoctorChatPage.jsx`** *(Real-Time Consultation Chat)*
-  - Groups appointments into unified doctor–patient threads. Patients can attach documents from their Health Vault (`handleAttachRecord`), and Doctors see a right-hand Medical Profile panel showing the patient's Blood Group, Known Allergies, and Shared Vault records.
+  - Groups appointments into unified doctor–patient threads. Shows `Active` in the chat header when `isDoctorActive()` is true. Patients can attach documents from their Health Vault (`handleAttachRecord`), and Doctors see a right-hand Medical Profile panel showing the patient's Blood Group, Known Allergies, and Shared Vault records.
 
 - **`src/modules/telemedicine/PrescriptionPage.jsx`** *(Digital Prescription Authoring)*
   - Lets the doctor select a patient consultation, dynamically add/remove medication rows (`name`, `dosage`, `frequency`, `duration`), add medical advice, and submit via `await db.addAsync('prescriptions', ...)` with `doctorId: user.id`.
   - Automatically marks the consultation `completed` on success, shows real Firestore errors if rejected, and includes a **Print** button (`printPrescription`).
 
 - **`src/modules/telemedicine/DoctorDashboard.jsx`** & **`src/modules/telemedicine/DoctorSettingsPage.jsx`**
-  - `DoctorDashboard.jsx` shows verification status, Queue Ahead, Completed Visits, Issued Prescriptions, and Earned Revenue.
-  - `DoctorSettingsPage.jsx` lets the doctor update availability slots, fee, specialty, experience, BMDC number, and bio without touching `isVerified`.
+  - `DoctorDashboard.jsx` shows verification status, a manual `Status: Active` / `Status: Offline` toggle button, Queue Ahead, Completed Visits, Issued Prescriptions, and Earned Revenue.
+  - `DoctorSettingsPage.jsx` lets the doctor update availability slots, fee, specialty, experience, BMDC number, and bio without touching `isVerified` or overwriting active status.
 
 ### Viva Q&A for Nahid
 
@@ -124,6 +124,8 @@ This document maps every file in the refactored `src/` architecture to its team 
    - **A:** In `PrescriptionPage.jsx`, the form validates all medication fields and writes the prescription with `doctorId: user.id` (required by `firestore.rules`) and `patientId: currentApt.patientId` using `await db.addAsync('prescriptions', ...)`. On success, the appointment status becomes `'completed'`, and the patient immediately sees the prescription in `AppointmentsPage.jsx` (**View Rx**) and `HealthVaultPage.jsx` (**Doctor Prescriptions** with **Print**).
 3. **Q: How does real-time chat work between Doctor and Patient?**
    - **A:** When a message is sent via `db.add('messages', ...)`, it is synced into the parent `appointments` document's `chatMessages` array using Firestore `arrayUnion`. Both `ChatPage.jsx` and `DoctorChatPage.jsx` subscribe to `appointments` in real time, so messages and vault attachments appear on both sides immediately.
+4. **Q: How does the Doctor `Active` status stay accurate without showing offline doctors as active?**
+   - **A:** Instead of trusting a static `isOnline` boolean, `AuthContext.jsx` refreshes `lastActiveAt` every 60 seconds while a doctor is signed in and sets `isOnline: false` on logout, and `DoctorDashboard.jsx` provides a manual `Status: Active / Offline` toggle. On the patient side, `isDoctorActive(doc)` checks both `doc.isOnline === true` and that `lastActiveAt` is within the last 2 minutes.
 
 ---
 
@@ -134,8 +136,8 @@ This document maps every file in the refactored `src/` architecture to its team 
 - **`src/modules/vault-auth/Login.jsx`** & **`src/modules/vault-auth/Register.jsx`** *(Auth UI)*
   - Role-tabbed (`Patient`, `Doctor`, `Admin`) Login and Registration pages. `Register.jsx` validates password confirmation, requires BMDC Number and Specialty for doctors, and requires the Admin Authorization Key (`HC-ADMIN-ROOT-2026`) for admin accounts.
 
-- **`src/modules/vault-auth/AuthContext.jsx`** & **`src/modules/vault-auth/ProtectedRoute.jsx`** *(Session State & RBAC)*
-  - `AuthContext.jsx` syncs Firebase Auth (`onAuthStateChanged`), supports Google Sign-In (explicitly blocked for Admin), and provides `updateSessionUser()` so profile edits reflect across the app immediately.
+- **`src/modules/vault-auth/AuthContext.jsx`** & **`src/modules/vault-auth/ProtectedRoute.jsx`** *(Session State, Heartbeat & RBAC)*
+  - `AuthContext.jsx` syncs Firebase Auth (`onAuthStateChanged`), supports Google Sign-In (explicitly blocked for Admin), provides `updateSessionUser()` so profile edits reflect across the app immediately, runs a 60-second `lastActiveAt` heartbeat for signed-in doctors, and sets `isOnline: false` on logout.
   - `ProtectedRoute.jsx` checks `user` and `allowedRoles.includes(user.role)` and redirects unauthorized users to their own portal.
 
 - **`src/modules/vault-auth/HealthVaultPage.jsx`** *(Medical Records & Prescription Viewer)*
@@ -149,7 +151,7 @@ This document maps every file in the refactored `src/` architecture to its team 
 - **`src/shared/firebase.js`, `src/shared/api.js`, `src/shared/db.js`, `src/shared/avatar.js` & `firestore.rules`**
   - `firebase.js`: Initializes Firebase Auth, Google Provider, and Cloud Firestore (with `experimentalForceLongPolling: true`).
   - `api.js`: Handles `login`, `register` (creating both `users` and `doctors` docs), and role mismatch checks.
-  - `db.js`: Provides reactive `subscribe`, `list`, `get`, `add`, `addAsync` (awaits Firestore `setDoc` and rolls back local state if Firestore rejects), `update`, and `remove`, backed by Firestore `onSnapshot` listeners + `localStorage` cache.
+  - `db.js`: Provides reactive `subscribe`, `list`, `get`, `add`, `addAsync` (awaits Firestore `setDoc` and rolls back local state if Firestore rejects), `update`, `remove`, and `isDoctorActive(doc)` (2-minute `lastActiveAt` TTL check), backed by Firestore `onSnapshot` listeners + `localStorage` cache.
   - `firestore.rules`: Server-side security rules enforcing authentication, role helpers (`isAdmin()`, `isDoctor()`), ownership checks, field immutability (`isVerified` protected on `doctors`), and strict schema validation for `feedback_reports`.
 
 ### Viva Q&A for Rimon
