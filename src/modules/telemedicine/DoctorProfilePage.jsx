@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../vault-auth/AuthContext';
-import db from '../../shared/db';
+import db, { isDoctorActive } from '../../shared/db';
 import {
   HiOutlineShieldCheck,
   HiOutlineStar,
@@ -130,7 +130,7 @@ const DoctorProfilePage = () => {
               <div className="flex items-center gap-2">
                 <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900">{doctor.name}</h1>
                 <HiOutlineShieldCheck className="w-5 h-5 text-emerald-600" title="Verified Practitioner" />
-                {doctor.isOnline && (
+                {isDoctorActive(doctor) && (
                   <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
                     Active
                   </span>

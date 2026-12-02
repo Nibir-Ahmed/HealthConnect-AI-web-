@@ -516,4 +516,10 @@ export const db = {
   },
 };
 
+export const isDoctorActive = (docItem) => {
+  if (!docItem?.isOnline || !docItem?.lastActiveAt) return false;
+  const ts = Date.parse(docItem.lastActiveAt);
+  return Number.isFinite(ts) && Date.now() - ts < 2 * 60 * 1000;
+};
+
 export default db;

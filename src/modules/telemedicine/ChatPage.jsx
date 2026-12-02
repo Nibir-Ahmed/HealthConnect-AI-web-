@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '../vault-auth/AuthContext';
-import db from '../../shared/db';
+import db, { isDoctorActive } from '../../shared/db';
 import { resolveAvatar } from '../../shared/avatar';
 import {
   HiOutlinePaperAirplane,
@@ -278,7 +278,7 @@ const ChatPage = () => {
                   </div>
                   <p className="text-[11px] text-gray-500 truncate">
                     {activeThread.doctorSpecialty}
-                    {activeThreadDoctor?.isOnline ? ' • Active' : ''}
+                    {isDoctorActive(activeThreadDoctor) ? ' • Active' : ''}
                   </p>
                 </div>
               </div>

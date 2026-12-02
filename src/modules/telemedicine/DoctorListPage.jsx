@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import db from '../../shared/db';
+import db, { isDoctorActive } from '../../shared/db';
 import {
   HiOutlineSearch,
   HiOutlineShieldCheck,
@@ -133,7 +133,7 @@ const DoctorListPage = () => {
                         className="w-4 h-4 text-emerald-600 shrink-0"
                         title="BMDC Verified Practitioner"
                       />
-                      {doc.isOnline && (
+                      {isDoctorActive(doc) && (
                         <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 shrink-0">
                           Active
                         </span>

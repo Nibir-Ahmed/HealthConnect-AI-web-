@@ -43,7 +43,7 @@ const UserDirectoryPage = () => {
           experience: 1,
           consultationFee: 500,
           isVerified: false,
-          isOnline: true,
+          isOnline: false,
           availability: ['09:00 AM', '11:00 AM', '02:00 PM', '04:00 PM'],
           createdAt: targetUser.createdAt || new Date().toISOString(),
         });

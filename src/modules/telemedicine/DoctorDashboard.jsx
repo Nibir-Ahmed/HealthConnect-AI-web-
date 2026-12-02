@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../vault-auth/AuthContext';
-import db from '../../shared/db';
+import db, { isDoctorActive } from '../../shared/db';
 import {
   HiOutlineExclamation,
   HiOutlineShieldCheck,
@@ -65,6 +65,7 @@ const DoctorDashboard = () => {
   const upcomingAppointments = appointments.filter((a) => a.status === 'upcoming');
   const completedAppointments = appointments.filter((a) => a.status === 'completed');
   const totalRevenue = completedAppointments.reduce((acc, curr) => acc + (curr.fee || 0), 0);
+  const isActive = isDoctorActive(doctorProfile);
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
@@ -105,15 +106,18 @@ const DoctorDashboard = () => {
           <button
             type="button"
             onClick={() =>
-              db.update('doctors', user.id, { isOnline: !doctorProfile?.isOnline })
+              db.update('doctors', user.id, {
+                isOnline: !isActive,
+                lastActiveAt: !isActive ? new Date().toISOString() : null,
+              })
             }
             className={`px-4 py-2.5 rounded-2xl font-bold text-xs border transition-all cursor-pointer ${
-              doctorProfile?.isOnline
+              isActive
                 ? 'bg-emerald-500/20 border-emerald-300/40 text-emerald-100 hover:bg-emerald-500/30'
                 : 'bg-white/10 border-white/20 text-white/80 hover:bg-white/20'
             }`}
           >
-            {doctorProfile?.isOnline ? 'Status: Active' : 'Status: Offline'}
+            {isActive ? 'Status: Active' : 'Status: Offline'}
           </button>
           <Link
             to="/doctor/settings"

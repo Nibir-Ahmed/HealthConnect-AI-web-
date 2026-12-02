@@ -221,6 +221,7 @@ export const authApi = {
           bio: extra.bio || '',
           isVerified: false, // Admin must verify before listing publicly
           isOnline: true,
+          lastActiveAt: now,
           availability: ['09:00 AM', '11:00 AM', '02:00 PM', '04:00 PM'],
           bmdcNumber: extra.bmdcNumber || '',
           createdAt: now,

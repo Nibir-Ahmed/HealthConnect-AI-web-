@@ -48,7 +48,10 @@ export const AuthProvider = ({ children }) => {
             setUser(userData);
             localStorage.setItem('healthconnect_session', JSON.stringify(userData));
             if (userData.role === 'doctor') {
-              updateDoc(doc(firestore, 'doctors', userData.id), { isOnline: true }).catch(() => {});
+              updateDoc(doc(firestore, 'doctors', userData.id), {
+                isOnline: true,
+                lastActiveAt: new Date().toISOString(),
+              }).catch(() => {});
             }
           } else {
             const isAdminEmail =
@@ -99,6 +102,17 @@ export const AuthProvider = ({ children }) => {
     return () => unsubscribe();
   }, []);
 
+  // Refresh doctor lastActiveAt every 60s while signed in
+  useEffect(() => {
+    if (user?.role !== 'doctor' || !user?.id) return;
+    const doctorRef = doc(firestore, 'doctors', user.id);
+    const beat = () =>
+      updateDoc(doctorRef, { lastActiveAt: new Date().toISOString() }).catch(() => {});
+    beat();
+    const timer = setInterval(beat, 60_000);
+    return () => clearInterval(timer);
+  }, [user?.id, user?.role]);
+
   // Validate credentials at trust boundary
   const validateAuthInput = (email, password) => {
     if (!email || !EMAIL_REGEX.test(email.trim())) {
@@ -123,7 +137,10 @@ export const AuthProvider = ({ children }) => {
       setUser(authenticatedUser);
       localStorage.setItem('healthconnect_session', JSON.stringify(authenticatedUser));
       if (authenticatedUser.role === 'doctor') {
-        updateDoc(doc(firestore, 'doctors', authenticatedUser.id), { isOnline: true }).catch(() => {});
+        updateDoc(doc(firestore, 'doctors', authenticatedUser.id), {
+          isOnline: true,
+          lastActiveAt: new Date().toISOString(),
+        }).catch(() => {});
       }
       return authenticatedUser;
     } catch (err) {
@@ -195,6 +212,7 @@ export const AuthProvider = ({ children }) => {
             bio: 'Verified healthcare provider.',
             isVerified: false,
             isOnline: true,
+            lastActiveAt: now,
             availability: ['09:00 AM', '11:00 AM', '02:00 PM', '04:00 PM'],
             bmdcNumber: '',
             createdAt: now,
@@ -206,7 +224,10 @@ export const AuthProvider = ({ children }) => {
       setUser(userData);
       localStorage.setItem('healthconnect_session', JSON.stringify(userData));
       if (userData.role === 'doctor') {
-        updateDoc(doc(firestore, 'doctors', userData.id), { isOnline: true }).catch(() => {});
+        updateDoc(doc(firestore, 'doctors', userData.id), {
+          isOnline: true,
+          lastActiveAt: new Date().toISOString(),
+        }).catch(() => {});
       }
       return userData;
     } catch (err) {

@@ -80,7 +80,7 @@ const DoctorVerificationPage = () => {
             consultationFee: Number(u.consultationFee) || 500,
             bio: u.bio || 'Qualified medical practitioner on HealthConnect.',
             isVerified: Boolean(u.isVerified),
-            isOnline: true,
+            isOnline: false,
             availability: ['09:00 AM', '11:00 AM', '02:00 PM', '04:00 PM'],
             bmdcNumber: u.bmdcNumber || 'BMDC-Pending',
             createdAt: u.createdAt || new Date().toISOString(),
