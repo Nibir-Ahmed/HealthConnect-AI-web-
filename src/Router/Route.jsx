@@ -1,52 +1,50 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import App from "../App";
-import Landingpage from "../PublicView/Landingpage";
-import Login from "../Pages/Shared/Login";
-import Register from "../Pages/Shared/Register";
-import DashboardLayout from "../layouts/DashboardLayout";
-import ProtectedRoute from "../components/ProtectedRoute";
 
-// Patient Pages
-import PatientDashboard from "../Pages/Patient/Dashboard";
-import DiagnosisPage from "../Pages/Patient/DiagnosisPage";
-import DoctorListPage from "../Pages/Patient/DoctorListPage";
-import DoctorProfilePage from "../Pages/Patient/DoctorProfilePage";
-import AppointmentsPage from "../Pages/Patient/AppointmentsPage";
-import ChatPage from "../Pages/Patient/ChatPage";
-import HealthVaultPage from "../Pages/Patient/HealthVaultPage";
-import ProfilePage from "../Pages/Patient/ProfilePage";
+// Shared Shell & Public Views
+import Landingpage from "../shared/Landingpage";
+import FeedbackPage from "../shared/FeedbackPage";
+import DashboardLayout from "../shared/DashboardLayout";
 
-// Doctor Pages
-import DoctorDashboard from "../Pages/Doctor/DoctorDashboard";
-import DoctorAppointmentsPage from "../Pages/Doctor/DoctorAppointmentsPage";
-import DoctorChatPage from "../Pages/Doctor/DoctorChatPage";
-import PrescriptionPage from "../Pages/Doctor/PrescriptionPage";
-import DoctorSettingsPage from "../Pages/Doctor/DoctorSettingsPage";
+// Rimon Kumar Das — Auth, RBAC, Health Vault & Emergency Card
+import Login from "../modules/vault-auth/Login";
+import Register from "../modules/vault-auth/Register";
+import ProtectedRoute from "../modules/vault-auth/ProtectedRoute";
+import HealthVaultPage from "../modules/vault-auth/HealthVaultPage";
+import ProfilePage from "../modules/vault-auth/ProfilePage";
 
-// Admin Pages
-import AdminDashboard from "../Pages/Admin/AdminDashboard";
-import DoctorVerificationPage from "../Pages/Admin/DoctorVerificationPage";
-import UserDirectoryPage from "../Pages/Admin/UserDirectoryPage";
-import BlogManagerPage from "../Pages/Admin/BlogManagerPage";
-import AdminSettingsPage from "../Pages/Admin/AdminSettingsPage";
+// Nibir Ahmed — AI Triage & Patient Dashboard
+import PatientDashboard from "../modules/triage/PatientDashboard";
+import DiagnosisPage from "../modules/triage/DiagnosisPage";
+
+// Nahid Hasan Nibir — Telemedicine, Doctor Directory, Booking, Chat & Prescriptions
+import DoctorListPage from "../modules/telemedicine/DoctorListPage";
+import DoctorProfilePage from "../modules/telemedicine/DoctorProfilePage";
+import AppointmentsPage from "../modules/telemedicine/AppointmentsPage";
+import ChatPage from "../modules/telemedicine/ChatPage";
+import DoctorDashboard from "../modules/telemedicine/DoctorDashboard";
+import DoctorAppointmentsPage from "../modules/telemedicine/DoctorAppointmentsPage";
+import DoctorChatPage from "../modules/telemedicine/DoctorChatPage";
+import PrescriptionPage from "../modules/telemedicine/PrescriptionPage";
+import DoctorSettingsPage from "../modules/telemedicine/DoctorSettingsPage";
+
+// MD Tanvir Hossain Rumon — Admin Governance, Reports & Blog CMS
+import AdminDashboard from "../modules/admin/AdminDashboard";
+import DoctorVerificationPage from "../modules/admin/DoctorVerificationPage";
+import UserDirectoryPage from "../modules/admin/UserDirectoryPage";
+import BlogManagerPage from "../modules/admin/BlogManagerPage";
+import AdminReportsPage from "../modules/admin/AdminReportsPage";
+import AdminSettingsPage from "../modules/admin/AdminSettingsPage";
 
 const router = createBrowserRouter([
   {
     path: "/",
     Component: App,
     children: [
-      {
-        index: true,
-        Component: Landingpage,
-      },
-      {
-        path: "login",
-        Component: Login,
-      },
-      {
-        path: "register",
-        Component: Register,
-      },
+      { index: true, Component: Landingpage },
+      { path: "login", Component: Login },
+      { path: "register", Component: Register },
+      { path: "feedback", element: <FeedbackPage standalone /> },
 
       // Patient Routes
       {
@@ -66,6 +64,7 @@ const router = createBrowserRouter([
               { path: "chat/:id", Component: ChatPage },
               { path: "vault", Component: HealthVaultPage },
               { path: "profile", Component: ProfilePage },
+              { path: "feedback", Component: FeedbackPage },
             ],
           },
         ],
@@ -86,6 +85,7 @@ const router = createBrowserRouter([
               { path: "chat/:id", Component: DoctorChatPage },
               { path: "prescriptions", Component: PrescriptionPage },
               { path: "settings", Component: DoctorSettingsPage },
+              { path: "feedback", Component: FeedbackPage },
             ],
           },
         ],
@@ -104,6 +104,7 @@ const router = createBrowserRouter([
               { path: "verifications", Component: DoctorVerificationPage },
               { path: "users", Component: UserDirectoryPage },
               { path: "blogs", Component: BlogManagerPage },
+              { path: "reports", Component: AdminReportsPage },
               { path: "settings", Component: AdminSettingsPage },
             ],
           },
@@ -111,10 +112,7 @@ const router = createBrowserRouter([
       },
 
       // Fallback
-      {
-        path: "*",
-        element: <Navigate to="/" replace />,
-      },
+      { path: "*", element: <Navigate to="/" replace /> },
     ],
   },
 ]);

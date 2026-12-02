@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { AuthProvider, useAuth } from './context/AuthContext';
-import db from './services/db';
+import { AuthProvider, useAuth } from './modules/vault-auth/AuthContext';
+import db from './shared/db';
 import logoIcon from './assets/Images/logo_icon.jpg';
 import { HiOutlineExclamation, HiOutlinePhone } from 'react-icons/hi';
 
@@ -9,6 +9,7 @@ const ROUTE_TITLES = {
   '/': 'Home | HealthConnect',
   '/login': 'Log In | HealthConnect',
   '/register': 'Create Account | HealthConnect',
+  '/feedback': 'Report Issue | HealthConnect',
   '/patient/dashboard': 'Patient Dashboard | HealthConnect',
   '/patient/diagnosis': 'Symptom Checker | HealthConnect',
   '/patient/doctors': 'Find Doctors | HealthConnect',
@@ -16,15 +17,18 @@ const ROUTE_TITLES = {
   '/patient/chat': 'Chat with Doctor | HealthConnect',
   '/patient/vault': 'Medical Records | HealthConnect',
   '/patient/profile': 'Emergency Medical Card | HealthConnect',
+  '/patient/feedback': 'Report Issue | HealthConnect',
   '/doctor/dashboard': 'Doctor Dashboard | HealthConnect',
   '/doctor/appointments': 'Appointments Queue | HealthConnect',
   '/doctor/chat': 'Patient Consultations | HealthConnect',
   '/doctor/prescriptions': 'Write Prescription | HealthConnect',
   '/doctor/settings': 'Practice Settings | HealthConnect',
+  '/doctor/feedback': 'Report Issue | HealthConnect',
   '/admin/dashboard': 'Admin Dashboard | HealthConnect',
   '/admin/verifications': 'Doctor Verification | HealthConnect',
   '/admin/users': 'User Directory | HealthConnect',
   '/admin/blogs': 'Blog Manager | HealthConnect',
+  '/admin/reports': 'Problem Reports | HealthConnect',
   '/admin/settings': 'System Settings | HealthConnect',
 };
 
@@ -64,7 +68,7 @@ const MaintenanceBanner = () => {
     });
   }, []);
 
-  // If maintenance mode is active and user is not an admin, lock the screen per context.md
+  // Lock non-admin routes when maintenance mode is active
   if (config?.maintenanceMode && user?.role !== 'admin') {
     return (
       <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center justify-center p-6 text-center">

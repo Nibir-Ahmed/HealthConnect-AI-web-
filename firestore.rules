@@ -2,6 +2,32 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ===============================================================
+    // Assumed Data Model (New / Hardened Collections)
+    // ===============================================================
+    //
+    // Collection: feedback_reports
+    // Document ID: {reportId} (auto-generated or client-generated ID)
+    // Fields:
+    //   - id: string (optional, 1..100 chars, immutable)
+    //   - subject: string (required, 1..120 chars)
+    //   - description: string (required, 1..1000 chars)
+    //   - category: string (required, enum: 'Bug / Technical' | 'Appointment' | 'Prescription' | 'Account' | 'General Feedback')
+    //   - priority: string (required, enum: 'low' | 'medium' | 'high')
+    //   - status: string (required, 'open' on create; 'open' | 'in-progress' | 'in_progress' | 'resolved' | 'closed' on admin update)
+    //   - reporterName: string (required, 1..100 chars)
+    //   - reporterEmail: string (required, 1..150 chars)
+    //   - reporterRole: string (required, enum: 'patient' | 'doctor' | 'admin' | 'guest')
+    //   - userId: string | null (optional/null for guests, must equal request.auth.uid when authenticated on create; immutable)
+    //   - createdAt: string | timestamp (optional, immutable)
+    //   - updatedAt: string | timestamp (optional)
+    //   - resolvedAt: string | timestamp | null (optional, admin update)
+    //   - resolvedBy: string | null (optional, 1..128 chars, admin update)
+    //   - adminNote / adminNotes / resolutionNote: string | null (optional, 0..1000 chars, admin update)
+    //   - pageUrl: string | null (optional, 0..500 chars)
+    //
+    // ===============================================================
+
     // Helper functions
     function isAuthenticated() {
       return request.auth != null;
@@ -21,6 +47,131 @@ service cloud.firestore {
 
     function isDoctor() {
       return isAuthenticated() && getUserData().role == 'doctor';
+    }
+
+    // Schema & Field Validation Helpers
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function validStringLength(data, field, minLen, maxLen) {
+      return data[field] is string &&
+             data[field].size() >= minLen &&
+             data[field].size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is string &&
+              data[field].size() >= minLen &&
+              data[field].size() <= maxLen);
+    }
+
+    function isValidTimestampOrIsoString(data, field) {
+      return !(field in data) ||
+             data[field] == null ||
+             data[field] is timestamp ||
+             (data[field] is string && data[field].size() > 0 && data[field].size() <= 64);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Feedback Reports Domain Validators
+    function isValidFeedbackReport(data) {
+      return hasRequiredFields(data, [
+               'subject',
+               'description',
+               'category',
+               'priority',
+               'status',
+               'reporterName',
+               'reporterEmail',
+               'reporterRole'
+             ]) &&
+             validStringLength(data, 'subject', 1, 120) &&
+             validStringLength(data, 'description', 1, 1000) &&
+             data.category is string &&
+             data.category in [
+               'Bug / Technical',
+               'Appointment',
+               'Prescription',
+               'Account',
+               'General Feedback'
+             ] &&
+             data.priority is string &&
+             data.priority in ['low', 'medium', 'high'] &&
+             data.status is string &&
+             data.status in ['open', 'in-progress', 'in_progress', 'resolved', 'closed'] &&
+             validStringLength(data, 'reporterName', 1, 100) &&
+             validStringLength(data, 'reporterEmail', 1, 150) &&
+             data.reporterRole is string &&
+             data.reporterRole in ['patient', 'doctor', 'admin', 'guest'] &&
+             isValidOptionalString(data, 'id', 1, 100) &&
+             isValidOptionalString(data, 'userId', 1, 128) &&
+             isValidOptionalString(data, 'resolvedBy', 1, 128) &&
+             isValidOptionalString(data, 'adminNote', 0, 1000) &&
+             isValidOptionalString(data, 'adminNotes', 0, 1000) &&
+             isValidOptionalString(data, 'resolutionNote', 0, 1000) &&
+             isValidOptionalString(data, 'pageUrl', 0, 500) &&
+             isValidTimestampOrIsoString(data, 'createdAt') &&
+             isValidTimestampOrIsoString(data, 'updatedAt') &&
+             isValidTimestampOrIsoString(data, 'resolvedAt');
+    }
+
+    function isValidFeedbackReportCreate(data) {
+      return isValidFeedbackReport(data) &&
+             hasOnlyAllowedFields(data, [
+               'id',
+               'subject',
+               'description',
+               'category',
+               'priority',
+               'status',
+               'reporterName',
+               'reporterEmail',
+               'reporterRole',
+               'userId',
+               'createdAt',
+               'updatedAt',
+               'pageUrl'
+             ]) &&
+             data.status == 'open' &&
+             (
+               (isAuthenticated() && ('userId' in data) && data.userId == request.auth.uid) ||
+               (!isAuthenticated() && (!('userId' in data) || data.userId == null))
+             );
+    }
+
+    function isValidFeedbackReportUpdate(data) {
+      return isValidFeedbackReport(data) &&
+             hasOnlyAllowedFields(data, [
+               'id',
+               'subject',
+               'description',
+               'category',
+               'priority',
+               'status',
+               'reporterName',
+               'reporterEmail',
+               'reporterRole',
+               'userId',
+               'createdAt',
+               'updatedAt',
+               'resolvedAt',
+               'resolvedBy',
+               'adminNote',
+               'adminNotes',
+               'resolutionNote',
+               'pageUrl'
+             ]) &&
+             areImmutableFieldsUnchanged(['id', 'userId', 'createdAt']);
     }
 
     // Users Collection
@@ -87,6 +238,22 @@ service cloud.firestore {
     match /system_config/{configId} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    // Feedback & Problem Reports Collection
+    match /feedback_reports/{reportId} {
+      allow read: if isAuthenticated() && (
+        ('userId' in resource.data && resource.data.userId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow create: if isValidFeedbackReportCreate(request.resource.data);
+      allow update: if isAdmin() && isValidFeedbackReportUpdate(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
